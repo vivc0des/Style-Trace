@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StyleTrace — Find Any Clothing Item from Any Image</title>
+  <meta name="description" content="Upload any photo and StyleTrace identifies exact or near-exact fashion items, brands, and source links using AI-powered visual search." />
+  <meta property="og:title" content="StyleTrace — Find Any Clothing Item from Any Image" />
+  <meta property="og:description" content="AI-powered clothing search. Upload a screenshot, street style photo, or TikTok frame and find where to buy every item." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/og-image.jpg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230E0E10'/%3E%3Cpath d='M10 8h12l-2 6h-8z' fill='%23C8956C'/%3E%3Cpath d='M8 14h16l-3 10H11z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── Design Tokens ─────────────────────────────── */
+    :root {
+      --col-bg:         #FAFAF8;
+      --col-bg-alt:     #F2F0EB;
+      --col-dark:       #0E0E10;
+      --col-mid:        #3A3A3F;
+      --col-subtle:     #7A7A82;
+      --col-line:       #E4E1DB;
+      --col-accent:     #C8956C;
+      --col-accent-dk:  #A97348;
+      --col-accent-lt:  #F0E4D9;
+      --col-white:      #FFFFFF;
+
+      --font-head: 'Playfair Display', Georgia, serif;
+      --font-body: 'Inter', system-ui, sans-serif;
+
+      --text-xs:   0.75rem;
+      --text-sm:   0.875rem;
+      --text-base: 1rem;
+      --text-lg:   1.125rem;
+      --text-xl:   1.25rem;
+      --text-2xl:  1.5rem;
+      --text-3xl:  1.875rem;
+      --text-4xl:  2.25rem;
+      --text-5xl:  3rem;
+      --text-6xl:  3.75rem;
+
+      --sp-1:  4px;
+      --sp-2:  8px;
+      --sp-3:  12px;
+      --sp-4:  16px;
+      --sp-5:  20px;
+      --sp-6:  24px;
+      --sp-8:  32px;
+      --sp-10: 40px;
+      --sp-12: 48px;
+      --sp-16: 64px;
+      --sp-20: 80px;
+      --sp-24: 96px;
+      --sp-32: 128px;
+
+      --radius-sm:   4px;
+      --radius-md:   8px;
+      --radius-lg:   12px;
+      --radius-xl:   16px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 3px rgba(14,14,16,0.06), 0 1px 2px rgba(14,14,16,0.04);
+      --shadow-md: 0 4px 12px rgba(14,14,16,0.08), 0 2px 6px rgba(14,14,16,0.04);
+      --shadow-lg: 0 16px 40px rgba(14,14,16,0.10), 0 4px 12px rgba(14,14,16,0.06);
+
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ─── Reset ───────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    body {
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      line-height: 1.6;
+      color: var(--col-dark);
+      background: var(--col-bg);
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+    ul, ol { list-style: none; }
+
+    /* ─── Layout ──────────────────────────────────── */
+    .container {
+      width: 100%;
+      max-width: 1160px;
+      margin-inline: auto;
+      padding-inline: var(--sp-8);
+    }
+    .section { padding-block: var(--sp-32); }
+    .section--alt { background: var(--col-bg-alt); }
+
+    /* ─── Typography ──────────────────────────────── */
+    .heading-display {
+      font-family: var(--font-head);
+      font-size: var(--text-6xl);
+      font-weight: 500;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .heading-1 {
+      font-family: var(--font-head);
+      font-size: var(--text-5xl);
+      font-weight: 500;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .heading-2 {
+      font-family: var(--font-head);
+      font-size: var(--text-4xl);
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+    }
+    .label {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--col-accent);
+    }
+    .body-lg {
+      font-size: var(--text-lg);
+      line-height: 1.65;
+      color: var(--col-mid);
+    }
+    .body-base {
+      font-size: var(--text-base);
+      line-height: 1.6;
+      color: var(--col-mid);
+    }
+
+    /* ─── Buttons ─────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-3) var(--sp-6);
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      line-height: 1;
+      transition: background 0.18s var(--ease), color 0.18s var(--ease),
+                  transform 0.12s var(--ease), box-shadow 0.18s var(--ease);
+      white-space: nowrap;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn--primary {
+      background: var(--col-dark);
+      color: var(--col-white);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn--primary:hover { background: var(--col-mid); box-shadow: var(--shadow-md); }
+    .btn--accent {
+      background: var(--col-accent);
+      color: var(--col-white);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn--accent:hover { background: var(--col-accent-dk); box-shadow: var(--shadow-md); }
+    .btn--ghost {
+      background: transparent;
+      color: var(--col-dark);
+      border: 1.5px solid var(--col-line);
+    }
+    .btn--ghost:hover { border-color: var(--col-mid); background: rgba(14,14,16,0.03); }
+    .btn--lg {
+      padding: var(--sp-4) var(--sp-8);
+      font-size: var(--text-base);
+      border-radius: var(--radius-lg);
+    }
+    .btn--loading { pointer-events: none; opacity: 0.7; }
+    .btn--loading .btn-text { opacity: 0; }
+    .btn--loading::after {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Navigation ──────────────────────────────── */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(250,250,248,0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--col-line);
+      transition: box-shadow 0.2s var(--ease);
+    }
+    .nav.scrolled { box-shadow: var(--shadow-sm); }
+    .nav__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+    .nav__logo {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      font-family: var(--font-head);
+      font-size: var(--text-xl);
+      font-weight: 500;
+      color: var(--col-dark);
+      letter-spacing: -0.01em;
+    }
+    .nav__logo-mark {
+      width: 32px; height: 32px;
+      background: var(--col-dark);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .nav__links {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-8);
+    }
+    .nav__links a {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--col-mid);
+      transition: color 0.15s var(--ease);
+    }
+    .nav__links a:hover { color: var(--col-dark); }
+    .nav__actions { display: flex; align-items: center; gap: var(--sp-3); }
+    .nav__mobile-toggle {
+      display: none;
+      width: 40px; height: 40px;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-md);
+      color: var(--col-dark);
+      transition: background 0.15s var(--ease);
+    }
+    .nav__mobile-toggle:hover { background: var(--col-bg-alt); }
+    .nav__mobile-menu {
+      display: none;
+      flex-direction: column;
+      gap: var(--sp-1);
+      padding: var(--sp-4);
+      border-top: 1px solid var(--col-line);
+    }
+    .nav__mobile-menu a {
+      padding: var(--sp-3) var(--sp-4);
+      font-size: var(--text-base);
+      font-weight: 500;
+      color: var(--col-mid);
+      border-radius: var(--radius-md);
+      transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+    .nav__mobile-menu a:hover { background: var(--col-bg-alt); color: var(--col-dark); }
+    .nav__mobile-menu.open { display: flex; }
+
+    /* ─── Hero ────────────────────────────────────── */
+    .hero {
+      padding-top: calc(64px + var(--sp-24));
+      padding-bottom: var(--sp-24);
+      overflow: hidden;
+    }
+    .hero__inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-20);
+      align-items: center;
+    }
+    .hero__eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-2) var(--sp-3);
+      background: var(--col-accent-lt);
+      border-radius: var(--radius-full);
+      margin-bottom: var(--sp-6);
+    }
+    .hero__eyebrow-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--col-accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.6; transform: scale(0.85); }
+    }
+    .hero__title { margin-bottom: var(--sp-6); }
+    .hero__title em { font-style: italic; color: var(--col-accent); }
+    .hero__body { margin-bottom: var(--sp-8); max-width: 480px; }
+    .hero__actions {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-4);
+      flex-wrap: wrap;
+      margin-bottom: var(--sp-10);
+    }
+    .hero__trust { display: flex; align-items: center; gap: var(--sp-6); flex-wrap: wrap; }
+    .hero__trust-item {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      font-size: var(--text-sm);
+      color: var(--col-subtle);
+    }
+    .hero__trust-icon { color: var(--col-accent); flex-shrink: 0; }
+
+    /* Hero card */
+    .hero__upload-card {
+      background: var(--col-white);
+      border: 1.5px solid var(--col-line);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .hero__upload-header {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-4) var(--sp-5);
+      border-bottom: 1px solid var(--col-line);
+    }
+    .hero__dot { width: 10px; height: 10px; border-radius: 50%; }
+    .hero__upload-area { padding: var(--sp-8); }
+    .hero__photo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-3);
+      margin-bottom: var(--sp-4);
+    }
+    .hero__photo {
+      border-radius: var(--radius-md);
+      background: var(--col-bg-alt);
+      aspect-ratio: 3/4;
+      overflow: hidden;
+    }
+    .hero__photo--selected {
+      outline: 2px solid var(--col-accent);
+      outline-offset: 2px;
+    }
+    .hero__analysis {
+      background: var(--col-white);
+      border: 1px solid var(--col-line);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-4);
+      box-shadow: var(--shadow-md);
+    }
+    .hero__analysis-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--sp-4);
+    }
+    .hero__analysis-title { font-size: var(--text-sm); font-weight: 600; color: var(--col-dark); }
+    .hero__analysis-badge {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      padding: var(--sp-1) var(--sp-2);
+      background: #E8F5E9;
+      color: #2E7D32;
+      border-radius: var(--radius-full);
+    }
+    .hero__items { display: flex; flex-direction: column; gap: var(--sp-3); }
+    .hero__item {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      padding: var(--sp-3);
+      background: var(--col-bg);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--col-line);
+      transition: border-color 0.15s var(--ease);
+    }
+    .hero__item:hover { border-color: var(--col-accent); }
+    .hero__item-swatch { width: 40px; height: 40px; border-radius: var(--radius-sm); flex-shrink: 0; }
+    .hero__item-info { flex: 1; min-width: 0; }
+    .hero__item-name {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--col-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero__item-brand { font-size: var(--text-xs); color: var(--col-subtle); }
+    .hero__item-match { font-size: var(--text-xs); font-weight: 600; color: var(--col-accent); flex-shrink: 0; }
+    .hero__visual { position: relative; }
+    .hero__floating-badge {
+      position: absolute;
+      top: var(--sp-4);
+      right: calc(-1 * var(--sp-4));
+      background: var(--col-dark);
+      color: var(--col-white);
+      padding: var(--sp-3) var(--sp-4);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ─── Brand strip ─────────────────────────────── */
+    .brands {
+      padding-block: var(--sp-12);
+      border-top: 1px solid var(--col-line);
+      border-bottom: 1px solid var(--col-line);
+      background: var(--col-white);
+    }
+    .brands__label { text-align: center; margin-bottom: var(--sp-8); }
+    .brands__grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-12);
+      flex-wrap: wrap;
+    }
+    .brands__item {
+      font-family: var(--font-head);
+      font-size: var(--text-lg);
+      font-weight: 500;
+      color: var(--col-line);
+      letter-spacing: -0.01em;
+      transition: color 0.2s var(--ease);
+      cursor: default;
+    }
+    .brands__item:hover { color: var(--col-subtle); }
+
+    /* ─── Section header ──────────────────────────── */
+    .section-header {
+      max-width: 600px;
+      margin-inline: auto;
+      text-align: center;
+      margin-bottom: var(--sp-16);
+    }
+    .section-header .label { margin-bottom: var(--sp-4); }
+    .section-header .heading-2 { margin-bottom: var(--sp-4); }
+
+    /* ─── How it works ────────────────────────────── */
+    .how__steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-8);
+    }
+    .how__step { position: relative; }
+    .how__step-connector {
+      position: absolute;
+      top: 32px;
+      left: calc(50% + 40px);
+      width: calc(100% - 80px);
+      height: 1px;
+      background: var(--col-line);
+    }
+    .how__step-connector::after {
+      content: '';
+      position: absolute;
+      right: -5px; top: -4px;
+      width: 8px; height: 8px;
+      border-right: 1.5px solid var(--col-line);
+      border-top: 1.5px solid var(--col-line);
+      transform: rotate(45deg);
+    }
+    .how__step:last-child .how__step-connector { display: none; }
+    .how__step-number {
+      width: 64px; height: 64px;
+      border-radius: var(--radius-lg);
+      background: var(--col-bg-alt);
+      border: 1.5px solid var(--col-line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--sp-6);
+      transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
+    }
+    .how__step:hover .how__step-number { background: var(--col-accent-lt); border-color: var(--col-accent); }
+    .how__step-num-text {
+      font-family: var(--font-head);
+      font-size: var(--text-xl);
+      font-weight: 500;
+      color: var(--col-subtle);
+      transition: color 0.2s var(--ease);
+    }
+    .how__step:hover .how__step-num-text { color: var(--col-accent); }
+    .how__step-title {
+      font-family: var(--font-head);
+      font-size: var(--text-xl);
+      font-weight: 500;
+      color: var(--col-dark);
+      margin-bottom: var(--sp-3);
+    }
+
+    /* ─── Demo section ────────────────────────────── */
+    .demo { background: var(--col-dark); color: var(--col-white); }
+    .demo .section-header .label { color: var(--col-accent); }
+    .demo .section-header .heading-2 { color: var(--col-white); }
+    .demo .section-header .body-lg { color: rgba(255,255,255,0.6); }
+    .demo__area {
+      border: 1.5px dashed rgba(255,255,255,0.15);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-20);
+      text-align: center;
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+      cursor: pointer;
+      position: relative;
+    }
+    .demo__area:hover, .demo__area.drag-over {
+      border-color: var(--col-accent);
+      background: rgba(200,149,108,0.06);
+    }
+    .demo__area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .demo__upload-icon {
+      width: 56px; height: 56px;
+      background: rgba(255,255,255,0.06);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-inline: auto;
+      margin-bottom: var(--sp-5);
+    }
+    .demo__upload-title {
+      font-size: var(--text-lg);
+      font-weight: 500;
+      color: var(--col-white);
+      margin-bottom: var(--sp-2);
+    }
+    .demo__upload-sub {
+      font-size: var(--text-sm);
+      color: rgba(255,255,255,0.4);
+      margin-bottom: var(--sp-6);
+    }
+    .demo__formats { display: flex; align-items: center; justify-content: center; gap: var(--sp-2); flex-wrap: wrap; }
+    .demo__format-tag {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      padding: var(--sp-1) var(--sp-3);
+      background: rgba(255,255,255,0.08);
+      border-radius: var(--radius-full);
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .demo__results { margin-top: var(--sp-8); display: none; }
+    .demo__results.visible { display: block; }
+    .demo__results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--sp-6);
+    }
+    .demo__results-title { font-size: var(--text-xl); font-weight: 500; color: var(--col-white); }
+    .demo__results-count { font-size: var(--text-sm); color: rgba(255,255,255,0.4); }
+    .demo__result-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: var(--sp-4);
+    }
+    .demo__result-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-4);
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+    .demo__result-card:hover { border-color: rgba(200,149,108,0.4); background: rgba(200,149,108,0.06); }
+    .demo__result-img {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: var(--radius-md);
+      margin-bottom: var(--sp-3);
+      overflow: hidden;
+    }
+    .demo__result-name { font-size: var(--text-sm); font-weight: 500; color: var(--col-white); margin-bottom: var(--sp-1); }
+    .demo__result-brand { font-size: var(--text-xs); color: rgba(255,255,255,0.4); margin-bottom: var(--sp-3); }
+    .demo__result-footer { display: flex; align-items: center; justify-content: space-between; }
+    .demo__result-price { font-size: var(--text-sm); font-weight: 600; color: var(--col-accent); }
+    .demo__result-match {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      padding: 2px 8px;
+      background: rgba(200,149,108,0.2);
+      color: var(--col-accent);
+      border-radius: var(--radius-full);
+    }
+    .skeleton {
+      background: linear-gradient(90deg,
+        rgba(255,255,255,0.06) 25%,
+        rgba(255,255,255,0.12) 50%,
+        rgba(255,255,255,0.06) 75%
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+      border-radius: var(--radius-sm);
+    }
+    @keyframes shimmer {
+      0%   { background-position: -200% 0; }
+      100% { background-position:  200% 0; }
+    }
+    .demo__skeleton-state { display: none; }
+    .demo__skeleton-state.visible { display: block; }
+    .demo__skeleton-label {
+      color: rgba(255,255,255,0.5);
+      font-size: var(--text-sm);
+      margin-bottom: var(--sp-4);
+      margin-top: var(--sp-8);
+    }
+    .demo__skeleton-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: var(--sp-4);
+    }
+    .demo__skeleton-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-4);
+    }
+    .skeleton-img { width: 100%; aspect-ratio: 1; border-radius: var(--radius-md); margin-bottom: var(--sp-3); }
+    .skeleton-line { height: 12px; margin-bottom: var(--sp-2); border-radius: var(--radius-sm); }
+    .skeleton-line--short { width: 60%; }
+
+    /* ─── Features ────────────────────────────────── */
+    .features__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-6);
+    }
+    .feature-card {
+      background: var(--col-white);
+      border: 1.5px solid var(--col-line);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-8);
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+    .feature-card:hover { border-color: var(--col-accent); box-shadow: var(--shadow-md); }
+    .feature-card__icon {
+      width: 48px; height: 48px;
+      background: var(--col-accent-lt);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--sp-5);
+      color: var(--col-accent);
+    }
+    .feature-card__title {
+      font-family: var(--font-head);
+      font-size: var(--text-xl);
+      font-weight: 500;
+      color: var(--col-dark);
+      margin-bottom: var(--sp-3);
+    }
+
+    /* ─── Social Proof ────────────────────────────── */
+    .proof__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-6);
+      margin-bottom: var(--sp-16);
+    }
+    .proof__stat {
+      text-align: center;
+      padding: var(--sp-8);
+      background: var(--col-white);
+      border: 1.5px solid var(--col-line);
+      border-radius: var(--radius-xl);
+    }
+    .proof__stat-number {
+      font-family: var(--font-head);
+      font-size: var(--text-5xl);
+      font-weight: 400;
+      color: var(--col-dark);
+      line-height: 1;
+      margin-bottom: var(--sp-2);
+    }
+    .proof__stat-number span { color: var(--col-accent); }
+    .proof__stat-label { font-size: var(--text-sm); color: var(--col-subtle); }
+    .testimonials__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-6);
+    }
+    .testimonial {
+      background: var(--col-white);
+      border: 1.5px solid var(--col-line);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-8);
+    }
+    .testimonial__quote {
+      font-size: var(--text-base);
+      line-height: 1.65;
+      color: var(--col-mid);
+      margin-bottom: var(--sp-6);
+    }
+    .testimonial__quote::before {
+      content: '\201C';
+      font-family: var(--font-head);
+      font-size: var(--text-4xl);
+      color: var(--col-accent);
+      line-height: 0;
+      vertical-align: -0.4em;
+      margin-right: var(--sp-1);
+    }
+    .testimonial__author { display: flex; align-items: center; gap: var(--sp-3); }
+    .testimonial__avatar {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: var(--col-bg-alt);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-head);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--col-mid);
+    }
+    .testimonial__name { font-size: var(--text-sm); font-weight: 600; color: var(--col-dark); }
+    .testimonial__handle { font-size: var(--text-xs); color: var(--col-subtle); }
+
+    /* ─── Pricing ─────────────────────────────────── */
+    .pricing__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-6);
+      align-items: start;
+    }
+    .pricing-card {
+      background: var(--col-white);
+      border: 1.5px solid var(--col-line);
+      border-radius: var(--radius-xl);
+      padding: var(--sp-8);
+      transition: box-shadow 0.2s var(--ease);
+    }
+    .pricing-card:hover { box-shadow: var(--shadow-md); }
+    .pricing-card--featured {
+      background: var(--col-dark);
+      border-color: var(--col-dark);
+      color: var(--col-white);
+      position: relative;
+    }
+    .pricing-card--featured .pricing-card__price-amount { color: var(--col-white); }
+    .pricing-card--featured .pricing-card__desc { color: rgba(255,255,255,0.5); }
+    .pricing-card--featured .pricing-card__item { color: rgba(255,255,255,0.7); }
+    .pricing-card--featured .pricing-card__divider { background: rgba(255,255,255,0.1); }
+    .pricing-card__badge {
+      position: absolute;
+      top: calc(-1 * var(--sp-4));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--col-accent);
+      color: var(--col-white);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      padding: var(--sp-1) var(--sp-4);
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .pricing-card__plan {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--col-accent);
+      margin-bottom: var(--sp-5);
+    }
+    .pricing-card__price { display: flex; align-items: baseline; gap: var(--sp-1); margin-bottom: var(--sp-2); }
+    .pricing-card__price-amount {
+      font-family: var(--font-head);
+      font-size: var(--text-5xl);
+      font-weight: 400;
+      color: var(--col-dark);
+      line-height: 1;
+    }
+    .pricing-card__price-period { font-size: var(--text-sm); color: var(--col-subtle); }
+    .pricing-card--featured .pricing-card__price-period { color: rgba(255,255,255,0.4); }
+    .pricing-card__desc { font-size: var(--text-sm); color: var(--col-subtle); margin-bottom: var(--sp-8); line-height: 1.5; }
+    .pricing-card__divider { height: 1px; background: var(--col-line); margin-bottom: var(--sp-6); }
+    .pricing-card__items { display: flex; flex-direction: column; gap: var(--sp-4); margin-bottom: var(--sp-8); }
+    .pricing-card__item { display: flex; align-items: flex-start; gap: var(--sp-3); font-size: var(--text-sm); color: var(--col-mid); }
+    .pricing-card__item-icon { color: var(--col-accent); flex-shrink: 0; margin-top: 1px; }
+
+    /* ─── FAQ ─────────────────────────────────────── */
+    .faq__list { max-width: 720px; margin-inline: auto; }
+    .faq__item { border-bottom: 1px solid var(--col-line); }
+    .faq__question {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      padding-block: var(--sp-6);
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+    }
+    .faq__question-text { font-size: var(--text-lg); font-weight: 500; color: var(--col-dark); }
+    .faq__icon {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--col-bg-alt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s var(--ease), transform 0.25s var(--ease);
+      color: var(--col-mid);
+    }
+    .faq__item.open .faq__icon { background: var(--col-accent-lt); color: var(--col-accent); transform: rotate(45deg); }
+    .faq__answer { max-height: 0; overflow: hidden; transition: max-height 0.35s var(--ease); }
+    .faq__answer-inner { padding-bottom: var(--sp-6); font-size: var(--text-base); line-height: 1.65; color: var(--col-mid); }
+    .faq__item.open .faq__answer { max-height: 400px; }
+
+    /* ─── CTA ─────────────────────────────────────── */
+    .cta-band { background: var(--col-dark); padding-block: var(--sp-24); text-align: center; }
+    .cta-band .heading-1 { color: var(--col-white); margin-bottom: var(--sp-6); }
+    .cta-band .heading-1 em { font-style: italic; color: var(--col-accent); }
+    .cta-band .body-lg { color: rgba(255,255,255,0.55); max-width: 560px; margin-inline: auto; margin-bottom: var(--sp-10); }
+    .cta-band__actions { display: flex; align-items: center; justify-content: center; gap: var(--sp-4); flex-wrap: wrap; }
+
+    /* ─── Footer ──────────────────────────────────── */
+    .footer { padding-block: var(--sp-16); border-top: 1px solid var(--col-line); }
+    .footer__inner {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: var(--sp-12);
+      margin-bottom: var(--sp-12);
+    }
+    .footer__logo {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      font-family: var(--font-head);
+      font-size: var(--text-xl);
+      font-weight: 500;
+      color: var(--col-dark);
+      margin-bottom: var(--sp-4);
+    }
+    .footer__tagline { font-size: var(--text-sm); color: var(--col-subtle); line-height: 1.55; max-width: 280px; margin-bottom: var(--sp-5); }
+    .footer__social { display: flex; gap: var(--sp-3); }
+    .footer__social-link {
+      width: 36px; height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--col-bg-alt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--col-subtle);
+      transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+    .footer__social-link:hover { background: var(--col-accent-lt); color: var(--col-accent); }
+    .footer__col-title {
+      font-size: var(--text-xs);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--col-dark);
+      margin-bottom: var(--sp-5);
+    }
+    .footer__links { display: flex; flex-direction: column; gap: var(--sp-3); }
+    .footer__links a { font-size: var(--text-sm); color: var(--col-subtle); transition: color 0.15s var(--ease); }
+    .footer__links a:hover { color: var(--col-dark); }
+    .footer__bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--sp-8);
+      border-top: 1px solid var(--col-line);
+      gap: var(--sp-4);
+      flex-wrap: wrap;
+    }
+    .footer__copy { font-size: var(--text-xs); color: var(--col-subtle); }
+    .footer__legal { display: flex; gap: var(--sp-6); }
+    .footer__legal a { font-size: var(--text-xs); color: var(--col-subtle); transition: color 0.15s var(--ease); }
+    .footer__legal a:hover { color: var(--col-dark); }
+
+    /* ─── Responsive ──────────────────────────────── */
+    @media (max-width: 1024px) {
+      .heading-display { font-size: var(--text-5xl); }
+      .heading-1 { font-size: var(--text-4xl); }
+      .heading-2 { font-size: var(--text-3xl); }
+      .how__steps { grid-template-columns: 1fr; gap: var(--sp-6); }
+      .how__step-connector { display: none; }
+      .features__grid { grid-template-columns: 1fr 1fr; }
+      .testimonials__grid { grid-template-columns: 1fr 1fr; }
+      .pricing__grid { grid-template-columns: 1fr; max-width: 480px; margin-inline: auto; }
+      .footer__inner { grid-template-columns: 1fr 1fr; gap: var(--sp-8); }
+    }
+    @media (max-width: 768px) {
+      .container { padding-inline: var(--sp-5); }
+      .section { padding-block: var(--sp-20); }
+      .hero { padding-top: calc(64px + var(--sp-16)); padding-bottom: var(--sp-16); }
+      .hero__inner { grid-template-columns: 1fr; gap: var(--sp-12); }
+      .hero__visual { order: -1; }
+      .hero__floating-badge { display: none; }
+      .heading-display { font-size: var(--text-4xl); }
+      .heading-1 { font-size: var(--text-3xl); }
+      .brands__grid { gap: var(--sp-6); }
+      .features__grid { grid-template-columns: 1fr; }
+      .proof__grid { grid-template-columns: 1fr; gap: var(--sp-4); }
+      .testimonials__grid { grid-template-columns: 1fr; }
+      .nav__links { display: none; }
+      .nav__actions .btn--ghost { display: none; }
+      .nav__mobile-toggle { display: flex; }
+      .footer__inner { grid-template-columns: 1fr; }
+      .footer__bottom { flex-direction: column; align-items: flex-start; }
+      .demo__area { padding: var(--sp-12) var(--sp-6); }
+    }
+    @media (max-width: 480px) {
+      .hero__actions { flex-direction: column; align-items: flex-start; }
+      .cta-band__actions { flex-direction: column; align-items: center; }
+      .hero__trust { flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="nav" id="nav">
+    <div class="container">
+      <div class="nav__inner">
+        <a href="#" class="nav__logo">
+          <div class="nav__logo-mark">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M5 3h8l-1.5 5H6.5z" fill="#C8956C"/>
+              <path d="M4 8h10l-2 7H6z" fill="white"/>
+            </svg>
+          </div>
+          StyleTrace
+        </a>
+
+        <div class="nav__links">
+          <a href="#how-it-works">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </div>
+
+        <div class="nav__actions">
+          <button class="btn btn--ghost" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">Try free</button>
+          <a href="#pricing" class="btn btn--primary">Get started</a>
+          <button class="nav__mobile-toggle" id="mobileToggle" aria-label="Open menu" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M3 5h12M3 9h12M3 13h12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="nav__mobile-menu" id="mobileMenu" role="menu">
+        <a href="#how-it-works">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero__inner">
+        <div>
+          <div class="hero__eyebrow">
+            <div class="hero__eyebrow-dot"></div>
+            <span class="label" style="font-size:var(--text-xs)">AI-powered visual search</span>
+          </div>
+
+          <h1 class="heading-display hero__title">
+            Find the exact item<br/><em>from any photo.</em>
+          </h1>
+
+          <p class="body-lg hero__body">
+            Upload a screenshot, TikTok frame, or street style image. StyleTrace identifies every visible garment — brand, style, color, pattern — and surfaces direct purchase links.
+          </p>
+
+          <div class="hero__actions">
+            <button class="btn btn--accent btn--lg" onclick="document.getElementById('demo').scrollIntoView({behavior:'smooth'})">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+              Analyze an image
+            </button>
+            <button class="btn btn--ghost btn--lg">
+              See an example
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h8M7 3l4 4-4 4"/></svg>
+            </button>
+          </div>
+
+          <div class="hero__trust">
+            <div class="hero__trust-item">
+              <svg class="hero__trust-icon" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M7 1l1.6 3.3 3.6.5-2.6 2.5.6 3.6L7 9.3l-3.2 1.6.6-3.6L1.8 4.8l3.6-.5z"/></svg>
+              Exact or closest alternative
+            </div>
+            <div class="hero__trust-item">
+              <svg class="hero__trust-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="5.5"/><path d="M5 7l1.5 1.5L9.5 5"/></svg>
+              Multiple retailer links
+            </div>
+            <div class="hero__trust-item">
+              <svg class="hero__trust-icon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="5.5"/><path d="M7 4v3.5l2 1.5"/></svg>
+              Results under 8 seconds
+            </div>
+          </div>
+        </div>
+
+        <div class="hero__visual">
+          <div class="hero__upload-card">
+            <div class="hero__upload-header">
+              <div class="hero__dot" style="background:#F87171"></div>
+              <div class="hero__dot" style="background:#FBBF24"></div>
+              <div class="hero__dot" style="background:#34D399"></div>
+              <span style="font-size:var(--text-xs);color:var(--col-subtle);margin-left:var(--sp-3)">StyleTrace — Analysis</span>
+            </div>
+            <div class="hero__upload-area">
+              <div class="hero__photo-grid">
+                <div class="hero__photo hero__photo--selected">
+                  <svg width="100%" height="100%" viewBox="0 0 140 186" fill="none" style="background:#E8E5DF">
+                    <ellipse cx="70" cy="50" rx="22" ry="22" fill="#C5B8A8"/>
+                    <path d="M28 90c0-10 8-18 18-18h1c4 8 12 14 23 14s19-6 23-14h1c10 0 18 8 18 18v96H28z" fill="#3A3A3F"/>
+                    <path d="M48 100h44v8H48z" fill="#C8956C" opacity=".5"/>
+                    <rect x="30" y="130" width="16" height="56" rx="4" fill="#2A2A2F"/>
+                    <rect x="94" y="130" width="16" height="56" rx="4" fill="#2A2A2F"/>
+                  </svg>
+                </div>
+                <div class="hero__photo">
+                  <svg width="100%" height="100%" viewBox="0 0 140 186" fill="none" style="background:#EDE9E4">
+                    <ellipse cx="70" cy="50" rx="22" ry="22" fill="#C5B8A8"/>
+                    <path d="M30 90c0-10 8-18 18-18h3c3 9 11 15 19 15s16-6 19-15h3c10 0 18 8 18 18v96H30z" fill="#8B7355"/>
+                    <rect x="26" y="128" width="14" height="58" rx="4" fill="#7A6448"/>
+                    <rect x="100" y="128" width="14" height="58" rx="4" fill="#7A6448"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="hero__analysis">
+                <div class="hero__analysis-header">
+                  <span class="hero__analysis-title">3 items identified</span>
+                  <span class="hero__analysis-badge">Complete</span>
+                </div>
+                <div class="hero__items">
+                  <div class="hero__item">
+                    <div class="hero__item-swatch" style="background:#3A3A3F"></div>
+                    <div class="hero__item-info">
+                      <div class="hero__item-name">Oversized Wool Blazer</div>
+                      <div class="hero__item-brand">COS — AW Collection</div>
+                    </div>
+                    <span class="hero__item-match">97%</span>
+                  </div>
+                  <div class="hero__item">
+                    <div class="hero__item-swatch" style="background:#C8956C"></div>
+                    <div class="hero__item-info">
+                      <div class="hero__item-name">Leather Belt 25mm</div>
+                      <div class="hero__item-brand">A.P.C. Paris</div>
+                    </div>
+                    <span class="hero__item-match">91%</span>
+                  </div>
+                  <div class="hero__item">
+                    <div class="hero__item-swatch" style="background:#8B7355"></div>
+                    <div class="hero__item-info">
+                      <div class="hero__item-name">Tapered Chino</div>
+                      <div class="hero__item-brand">Uniqlo U</div>
+                    </div>
+                    <span class="hero__item-match">84%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="hero__floating-badge">
+            <svg width="8" height="8" viewBox="0 0 8 8" fill="none" style="display:inline-block;margin-right:6px;vertical-align:middle"><circle cx="4" cy="4" r="4" fill="#34D399"/></svg>
+            8,400 items found today
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Brand strip -->
+  <div class="brands">
+    <div class="container">
+      <p class="label brands__label">Catalog includes</p>
+      <div class="brands__grid">
+        <span class="brands__item">Zara</span>
+        <span class="brands__item">COS</span>
+        <span class="brands__item">& Other Stories</span>
+        <span class="brands__item">A.P.C.</span>
+        <span class="brands__item">Toteme</span>
+        <span class="brands__item">Arket</span>
+        <span class="brands__item">Jacquemus</span>
+        <span class="brands__item">H&M</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <section class="section" id="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <p class="label">Three steps</p>
+        <h2 class="heading-2">From image to checkout in seconds</h2>
+        <p class="body-lg">No manual tagging. No browsing. StyleTrace reads the visual details and does the work.</p>
+      </div>
+      <div class="how__steps">
+        <div class="how__step">
+          <div class="how__step-connector"></div>
+          <div class="how__step-number"><span class="how__step-num-text">01</span></div>
+          <h3 class="how__step-title">Upload any image</h3>
+          <p class="body-base">Screenshot, TikTok frame, Instagram post, street photo, or camera roll image. StyleTrace processes JPEG, PNG, WEBP, and HEIC up to 20MB.</p>
+        </div>
+        <div class="how__step">
+          <div class="how__step-connector"></div>
+          <div class="how__step-number"><span class="how__step-num-text">02</span></div>
+          <h3 class="how__step-title">AI reads the outfit</h3>
+          <p class="body-base">The model identifies each visible garment — type, silhouette, color, pattern, material, visible branding — then cross-references a live catalog of over 2 million items.</p>
+        </div>
+        <div class="how__step">
+          <div class="how__step-connector"></div>
+          <div class="how__step-number"><span class="how__step-num-text">03</span></div>
+          <h3 class="how__step-title">Get matched items</h3>
+          <p class="body-base">Each garment returns exact matches where available, near-exact alternatives ranked by similarity, current pricing, and direct retailer links. Save any item to a wishlist.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Demo upload -->
+  <section class="demo section" id="demo">
+    <div class="container">
+      <div class="section-header">
+        <p class="label">Try it now</p>
+        <h2 class="heading-2">Upload a photo and see it work</h2>
+        <p class="body-lg">Drop any fashion image — a social post, a lookbook screenshot, or something from your camera roll.</p>
+      </div>
+
+      <div class="demo__area" id="dropZone">
+        <input type="file" accept="image/*" id="fileInput" aria-label="Upload image" />
+        <div class="demo__upload-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+        </div>
+        <p class="demo__upload-title">Drop your image here</p>
+        <p class="demo__upload-sub">or click to browse from your device</p>
+        <div class="demo__formats">
+          <span class="demo__format-tag">JPEG</span>
+          <span class="demo__format-tag">PNG</span>
+          <span class="demo__format-tag">WEBP</span>
+          <span class="demo__format-tag">HEIC</span>
+          <span class="demo__format-tag">up to 20MB</span>
+        </div>
+      </div>
+
+      <div class="demo__skeleton-state" id="skeletonState">
+        <p class="demo__skeleton-label">Analyzing image — identifying garments and matching catalog…</p>
+        <div class="demo__skeleton-cards">
+          <div class="demo__skeleton-card">
+            <div class="skeleton skeleton-img"></div>
+            <div class="skeleton skeleton-line" style="width:80%"></div>
+            <div class="skeleton skeleton-line skeleton-line--short"></div>
+          </div>
+          <div class="demo__skeleton-card">
+            <div class="skeleton skeleton-img"></div>
+            <div class="skeleton skeleton-line" style="width:70%"></div>
+            <div class="skeleton skeleton-line skeleton-line--short"></div>
+          </div>
+          <div class="demo__skeleton-card">
+            <div class="skeleton skeleton-img"></div>
+            <div class="skeleton skeleton-line" style="width:75%"></div>
+            <div class="skeleton skeleton-line skeleton-line--short"></div>
+          </div>
+          <div class="demo__skeleton-card">
+            <div class="skeleton skeleton-img"></div>
+            <div class="skeleton skeleton-line" style="width:65%"></div>
+            <div class="skeleton skeleton-line skeleton-line--short"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo__results" id="demoResults">
+        <div class="demo__results-header">
+          <span class="demo__results-title">Identified items</span>
+          <span class="demo__results-count" id="resultsCount">0 items</span>
+        </div>
+        <div class="demo__result-cards" id="resultCards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-header">
+        <p class="label">What StyleTrace does</p>
+        <h2 class="heading-2">Every detail captured, every item sourced</h2>
+        <p class="body-lg">StyleTrace goes beyond color matching. It reads fabric texture, silhouette, visible labels, and outfit composition to find the most accurate result.</p>
+      </div>
+      <div class="features__grid">
+        <div class="feature-card">
+          <div class="feature-card__icon">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M11 7v4l2.5 2.5"/></svg>
+          </div>
+          <h3 class="feature-card__title">Real-time catalog matching</h3>
+          <p class="body-base">Results pull from a live index updated daily across 200+ retailers. Prices and availability reflect current stock at the moment of search.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="4"/><path d="M2 11h3M17 11h3M11 2v3M11 17v3"/></svg>
+          </div>
+          <h3 class="feature-card__title">Logo and brand detection</h3>
+          <p class="body-base">Visible logos, monograms, and hardware are read alongside garment details. A partially visible tag is often enough to confirm a brand.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="12" y="3" width="7" height="7" rx="1"/><rect x="3" y="12" width="7" height="7" rx="1"/><rect x="12" y="12" width="7" height="7" rx="1"/></svg>
+          </div>
+          <h3 class="feature-card__title">Full outfit, one pass</h3>
+          <p class="body-base">An entire outfit analyzed at once. StyleTrace isolates and searches each visible item independently — top, bottom, footwear, and accessories.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h12M3 18h8"/></svg>
+          </div>
+          <h3 class="feature-card__title">Ranked similarity results</h3>
+          <p class="body-base">When an exact item is unavailable, StyleTrace surfaces the closest alternatives with a match percentage so you can evaluate confidence at a glance.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L11 6.67l-2.06-2.06a5.5 5.5 0 00-7.78 7.78l2.06 2.06L11 21.23l7.78-7.78 2.06-2.06a5.5 5.5 0 000-7.78z"/></svg>
+          </div>
+          <h3 class="feature-card__title">Wishlist and history</h3>
+          <p class="body-base">Save found items to a personal wishlist. Re-run past searches against updated inventory, and get notified when saved items drop in price.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-card__icon">
+            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </div>
+          <h3 class="feature-card__title">API for developers</h3>
+          <p class="body-base">Full REST API with structured JSON responses. Build StyleTrace into your own app, browser extension, or e-commerce experience. Rate limits scale with your plan.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Social proof -->
+  <section class="section section--alt">
+    <div class="container">
+      <div class="proof__grid">
+        <div class="proof__stat">
+          <div class="proof__stat-number">2<span>M+</span></div>
+          <div class="proof__stat-label">Garments in active index</div>
+        </div>
+        <div class="proof__stat">
+          <div class="proof__stat-number">94<span>%</span></div>
+          <div class="proof__stat-label">Match accuracy on labeled items</div>
+        </div>
+        <div class="proof__stat">
+          <div class="proof__stat-number">7<span>s</span></div>
+          <div class="proof__stat-label">Median time to full results</div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-bottom:var(--sp-12)">
+        <p class="label">From real users</p>
+        <h2 class="heading-2">People who use StyleTrace daily</h2>
+      </div>
+
+      <div class="testimonials__grid">
+        <div class="testimonial">
+          <p class="testimonial__quote">I screenshot outfits from runway recaps constantly. StyleTrace found the exact coat from a Toteme editorial in under ten seconds. I'd been hunting that for two months.</p>
+          <div class="testimonial__author">
+            <div class="testimonial__avatar">MR</div>
+            <div>
+              <div class="testimonial__name">Mia Rosenberg</div>
+              <div class="testimonial__handle">Personal stylist, London</div>
+            </div>
+          </div>
+        </div>
+        <div class="testimonial">
+          <p class="testimonial__quote">I use it for vintage sourcing. Describing garment details to a search bar was always a dead end. Now I drop the image in and it does the translation.</p>
+          <div class="testimonial__author">
+            <div class="testimonial__avatar">JK</div>
+            <div>
+              <div class="testimonial__name">Jonas Kim</div>
+              <div class="testimonial__handle">Vintage reseller, Seoul</div>
+            </div>
+          </div>
+        </div>
+        <div class="testimonial">
+          <p class="testimonial__quote">The multi-item analysis is what makes it actually useful. I take a full outfit photo and it returns individual matches for each piece. Nothing else does that well.</p>
+          <div class="testimonial__author">
+            <div class="testimonial__avatar">DL</div>
+            <div>
+              <div class="testimonial__name">Danielle Lefort</div>
+              <div class="testimonial__handle">Content creator, 180k followers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="section-header">
+        <p class="label">Plans</p>
+        <h2 class="heading-2">Start free, scale when you need to</h2>
+        <p class="body-lg">Every plan includes full access to StyleTrace's AI search engine. Higher tiers add search volume, API access, and team collaboration.</p>
+      </div>
+      <div class="pricing__grid">
+        <div class="pricing-card">
+          <div class="pricing-card__plan">Free</div>
+          <div class="pricing-card__price">
+            <span class="pricing-card__price-amount">$0</span>
+            <span class="pricing-card__price-period">/ month</span>
+          </div>
+          <p class="pricing-card__desc">20 searches per month. No credit card required. Full access to match results and source links.</p>
+          <div class="pricing-card__divider"></div>
+          <ul class="pricing-card__items">
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>20 image searches / month</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Up to 3 items per image</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Direct retailer links</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>10-item wishlist</li>
+          </ul>
+          <button class="btn btn--ghost" style="width:100%;justify-content:center">Create free account</button>
+        </div>
+
+        <div class="pricing-card pricing-card--featured">
+          <span class="pricing-card__badge">Most popular</span>
+          <div class="pricing-card__plan">Pro</div>
+          <div class="pricing-card__price">
+            <span class="pricing-card__price-amount">$12</span>
+            <span class="pricing-card__price-period">/ month</span>
+          </div>
+          <p class="pricing-card__desc">Unlimited searches for daily users. Covers everything from casual discovery to professional sourcing.</p>
+          <div class="pricing-card__divider"></div>
+          <ul class="pricing-card__items">
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Unlimited searches</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Up to 12 items per image</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Price drop notifications</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Unlimited wishlist</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Search history export</li>
+          </ul>
+          <button class="btn btn--accent" style="width:100%;justify-content:center">Start Pro — $12/mo</button>
+        </div>
+
+        <div class="pricing-card">
+          <div class="pricing-card__plan">API</div>
+          <div class="pricing-card__price">
+            <span class="pricing-card__price-amount">$49</span>
+            <span class="pricing-card__price-period">/ month</span>
+          </div>
+          <p class="pricing-card__desc">Full REST API access for developers building fashion apps, browser tools, or e-commerce integrations.</p>
+          <div class="pricing-card__divider"></div>
+          <ul class="pricing-card__items">
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>5,000 API calls / month</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Structured JSON responses</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Webhook result delivery</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Team seats included</li>
+            <li class="pricing-card__item"><svg class="pricing-card__item-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l3.5 3.5L13 4"/></svg>Priority support</li>
+          </ul>
+          <button class="btn btn--primary" style="width:100%;justify-content:center">Contact sales</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section section--alt" id="faq">
+    <div class="container">
+      <div class="section-header">
+        <p class="label">FAQ</p>
+        <h2 class="heading-2">Questions worth answering</h2>
+      </div>
+      <div class="faq__list">
+        <div class="faq__item open">
+          <button class="faq__question" onclick="toggleFaq(this)">
+            <span class="faq__question-text">How accurate are the results?</span>
+            <div class="faq__icon"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg></div>
+          </button>
+          <div class="faq__answer">
+            <div class="faq__answer-inner">For items with visible branding or distinctive design details, StyleTrace returns the exact item with 90%+ confidence in most cases. For more generic pieces — a plain white T-shirt, for example — accuracy is lower and results lean toward near-matches ranked by similarity. The match percentage shown for each result reflects the model's confidence so you can evaluate results accordingly.</div>
+          </div>
+        </div>
+        <div class="faq__item">
+          <button class="faq__question" onclick="toggleFaq(this)">
+            <span class="faq__question-text">What kinds of images work best?</span>
+            <div class="faq__icon"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg></div>
+          </button>
+          <div class="faq__answer">
+            <div class="faq__answer-inner">Clear, well-lit photos where garments are fully visible produce the best results. Partial occlusion, motion blur, and low-resolution images reduce accuracy but rarely result in zero matches. TikTok screenshots and editorial photos tend to work particularly well due to consistent lighting and framing.</div>
+          </div>
+        </div>
+        <div class="faq__item">
+          <button class="faq__question" onclick="toggleFaq(this)">
+            <span class="faq__question-text">Does StyleTrace work on vintage or independent brands?</span>
+            <div class="faq__icon"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg></div>
+          </button>
+          <div class="faq__answer">
+            <div class="faq__answer-inner">Vintage and independent labels are in the index but with less coverage than major retailers. For vintage items, StyleTrace typically returns current resale listings from platforms like Vestiaire Collective and Depop, alongside similar new items. Coverage for niche brands is expanding with each catalog update.</div>
+          </div>
+        </div>
+        <div class="faq__item">
+          <button class="faq__question" onclick="toggleFaq(this)">
+            <span class="faq__question-text">Are uploaded images stored or used for training?</span>
+            <div class="faq__icon"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg></div>
+          </button>
+          <div class="faq__answer">
+            <div class="faq__answer-inner">Images are processed in-memory and discarded after analysis completes. They are not stored on our servers and are not used to train or improve the model. We retain metadata about search queries in aggregate form for service improvement — no image data is included in that.</div>
+          </div>
+        </div>
+        <div class="faq__item">
+          <button class="faq__question" onclick="toggleFaq(this)">
+            <span class="faq__question-text">Can I use StyleTrace in my own application?</span>
+            <div class="faq__icon"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v8M2 6h8"/></svg></div>
+          </button>
+          <div class="faq__answer">
+            <div class="faq__answer-inner">Yes. The API plan provides full REST access with structured JSON responses, webhook delivery, and per-item confidence scores. Full documentation is available on sign-up. For volume above 5,000 calls per month or custom integration requirements, contact the sales team for an enterprise arrangement.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-band">
+    <div class="container">
+      <h1 class="heading-1">Start finding what<br/><em>you've been looking for.</em></h1>
+      <p class="body-lg">Twenty free searches, no card required. Results in seconds.</p>
+      <div class="cta-band__actions">
+        <button class="btn btn--accent btn--lg">Create free account</button>
+        <button class="btn btn--ghost btn--lg" style="color:rgba(255,255,255,0.65);border-color:rgba(255,255,255,0.15)">View API docs</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__inner">
+        <div>
+          <div class="footer__logo">
+            <div class="nav__logo-mark">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                <path d="M5 3h8l-1.5 5H6.5z" fill="#C8956C"/>
+                <path d="M4 8h10l-2 7H6z" fill="white"/>
+              </svg>
+            </div>
+            StyleTrace
+          </div>
+          <p class="footer__tagline">AI-powered clothing search that identifies exact or near-exact fashion items from any image.</p>
+          <div class="footer__social">
+            <a href="#" class="footer__social-link" aria-label="X (Twitter)">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M12.5 2h2.25L9.5 7.6 15.5 14h-4.5L7.6 10.4 3.5 14H1.25l5.6-6L.5 2h4.6l3.1 3.9L12.5 2zm-.8 10.8h1.25L4.25 3.2H2.9l8.8 9.6z"/></svg>
+            </a>
+            <a href="#" class="footer__social-link" aria-label="Instagram">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><rect x="2" y="2" width="12" height="12" rx="3"/><circle cx="8" cy="8" r="3"/><circle cx="11.5" cy="4.5" r=".5" fill="currentColor" stroke="none"/></svg>
+            </a>
+            <a href="#" class="footer__social-link" aria-label="LinkedIn">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="6" width="2.5" height="8"/><circle cx="3.25" cy="3.25" r="1.5"/><path d="M7 14V9.5C7 8.1 7.8 7 9.5 7s2.5 1 2.5 2.5V14h2.5V9c0-2.5-1.5-4-4-4-1.4 0-2.5.7-3 1.5V6H7v8z"/></svg>
+            </a>
+          </div>
+        </div>
+        <div>
+          <p class="footer__col-title">Product</p>
+          <ul class="footer__links">
+            <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="#">API docs</a></li>
+            <li><a href="#">Changelog</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer__col-title">Company</p>
+          <ul class="footer__links">
+            <li><a href="#">About</a></li>
+            <li><a href="#">Blog</a></li>
+            <li><a href="#">Careers</a></li>
+            <li><a href="#">Press</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="footer__col-title">Support</p>
+          <ul class="footer__links">
+            <li><a href="#">Help centre</a></li>
+            <li><a href="#">Contact us</a></li>
+            <li><a href="#">System status</a></li>
+            <li><a href="#">Privacy policy</a></li>
+            <li><a href="#">Terms of service</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__bottom">
+        <p class="footer__copy">© 2025 StyleTrace, Inc. All rights reserved.</p>
+        <div class="footer__legal">
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+          <a href="#">Cookies</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Nav scroll state
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 16);
+    }, { passive: true });
+
+    // Mobile menu
+    const toggle = document.getElementById('mobileToggle');
+    const menu = document.getElementById('mobileMenu');
+    toggle.addEventListener('click', () => {
+      const open = menu.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu.classList.remove('open')));
+
+    // FAQ accordion
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq__item');
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq__item').forEach(i => i.classList.remove('open'));
+      if (!wasOpen) item.classList.add('open');
+    }
+
+    // Demo interaction
+    const dropZone    = document.getElementById('dropZone');
+    const fileInput   = document.getElementById('fileInput');
+    const skeleton    = document.getElementById('skeletonState');
+    const results     = document.getElementById('demoResults');
+    const resultCards = document.getElementById('resultCards');
+    const countEl     = document.getElementById('resultsCount');
+
+    const MOCK = [
+      { name: 'Relaxed Linen Blazer',       brand: 'Toteme',  price: '$420', match: '96%', bg: '#C8A882' },
+      { name: 'High-Waist Wide Trousers',    brand: 'COS',     price: '$89',  match: '91%', bg: '#4A4A52' },
+      { name: 'Leather Mule, Pointed Toe',   brand: 'A.P.C.',  price: '$290', match: '88%', bg: '#8B7355' },
+      { name: 'Oversized Shirt, Ecru',       brand: 'Arket',   price: '$65',  match: '82%', bg: '#EDE8DF' },
+    ];
+
+    function showResults() {
+      resultCards.innerHTML = MOCK.map(r => `
+        <div class="demo__result-card">
+          <div class="demo__result-img" style="background:${r.bg};opacity:0.85"></div>
+          <div class="demo__result-name">${r.name}</div>
+          <div class="demo__result-brand">${r.brand}</div>
+          <div class="demo__result-footer">
+            <span class="demo__result-price">${r.price}</span>
+            <span class="demo__result-match">${r.match} match</span>
+          </div>
+        </div>
+      `).join('');
+      countEl.textContent = `${MOCK.length} items`;
+      skeleton.classList.remove('visible');
+      results.classList.add('visible');
+      results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function startAnalysis() {
+      dropZone.style.display = 'none';
+      results.classList.remove('visible');
+      skeleton.classList.add('visible');
+      setTimeout(showResults, 2400);
+    }
+
+    fileInput.addEventListener('change', e => { if (e.target.files.length) startAnalysis(); });
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      if (e.dataTransfer.files.length) startAnalysis();
+    });
+
+    // Anchor scroll
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const id = a.getAttribute('href').slice(1);
+        if (!id) return;
+        const el = document.getElementById(id);
+        if (el) { e.preventDefault(); el.scrollIntoView({ behavior: 'smooth' }); }
+      });
+    });
+  </script>
+</body>
+</html>
